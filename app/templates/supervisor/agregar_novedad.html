@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Agregar Novedad{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h4 class="mb-0 fw-bold">
+                    <i class="bi bi-pencil-square me-2"></i>
+                    {% if existing and existing.novedad %}Editar{% else %}Agregar{% endif %} Novedad
+                </h4>
+            </div>
+            <div class="card-body">
+                <!-- Info del empleado -->
+                <div class="alert alert-info mb-4">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <strong>Empleado:</strong> {{ employee.nombre_completo }}<br>
+                            <strong>Cédula:</strong> {{ employee.cedula }}<br>
+                            <strong>Cargo:</strong> <span class="badge bg-secondary">{{ employee.cargo or 'Sin cargo' }}</span>
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Fecha:</strong> {{ shift.fecha.strftime('%d/%m/%Y') }}<br>
+                            <strong>Turno:</strong> {{ shift.hora_inicio.strftime('%H:%M') }} - {{ shift.hora_fin.strftime('%H:%M') }}<br>
+                            {% if shift.fecha == hoy %}
+                                <span class="badge bg-primary">Hoy</span>
+                            {% elif shift.fecha < hoy %}
+                                <span class="badge bg-secondary">Día pasado</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                {% if not es_editable %}
+                <div class="alert alert-danger">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    <strong>No puede editar esta fecha.</strong> Solo se permiten novedades para hoy o días pasados.
+                </div>
+                {% else %}
+                
+                <!-- Estado actual -->
+                {% if existing %}
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Estado de Asistencia Registrado:</label>
+                    <div>
+                        {% if existing.asistio %}
+                            <span class="badge bg-success fs-6">✓ Asistió</span>
+                            {% if existing.hora_extra %}
+                                <span class="badge bg-warning text-dark ms-2">Con hora extra</span>
+                            {% endif %}
+                        {% else %}
+                            <span class="badge bg-danger fs-6">✗ No asistió (solo novedad)</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% else %}
+                <div class="alert alert-warning">
+                    <i class="bi bi-info-circle me-2"></i>
+                    No hay registro de asistencia para este turno. Al agregar novedad se creará un registro.
+                </div>
+                {% endif %}
+
+                <!-- Formulario de novedad -->
+                <form method="POST" action="">
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Novedad / Observación</label>
+                        <textarea name="novedad" class="form-control" rows="5" 
+                                  placeholder="Describa la novedad, incidencia o situación especial..."
+                                  required>{{ existing.novedad if existing else '' }}</textarea>
+                        <div class="form-text">
+                            Ejemplos: Llegada tarde, salida anticipada, incapacidad, permiso, etc.
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('supervisor.dashboard', fecha=shift.fecha.isoformat()) }}" 
+                           class="btn btn-outline-secondary btn-lg">
+                            <i class="bi bi-x-circle me-2"></i>Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-warning btn-lg">
+                            <i class="bi bi-save me-2"></i>Guardar Novedad
+                        </button>
+                    </div>
+                </form>
+                
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

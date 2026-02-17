@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Reportes{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold"><i class="bi bi-file-earmark-bar-graph me-2"></i>Reportes de Asistencia</h2>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header bg-white">
+        <h5 class="mb-0 fw-bold">Filtros</h5>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="">
+            {{ form.hidden_tag() }}
+            <div class="row g-3">
+                <div class="col-md-3">
+                    {{ form.fecha_inicio.label(class="form-label") }}
+                    {{ form.fecha_inicio(class="form-control", type="date") }}
+                </div>
+                <div class="col-md-3">
+                    {{ form.fecha_fin.label(class="form-label") }}
+                    {{ form.fecha_fin(class="form-control", type="date") }}
+                </div>
+                <div class="col-md-3">
+                    {{ form.ciudad.label(class="form-label") }}
+                    {{ form.ciudad(class="form-select") }}
+                </div>
+                <div class="col-md-3">
+                    {{ form.empleado.label(class="form-label") }}
+                    {{ form.empleado(class="form-select") }}
+                </div>
+            </div>
+            <div class="row mt-3">
+                <div class="col-12">
+                    {{ form.submit(class="btn btn-primary me-2") }}
+                    {% if attendances %}
+                    <button type="submit" name="download" value="1" class="btn btn-success">
+                        <i class="bi bi-download me-2"></i>Descargar Excel
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if attendances %}
+<div class="card">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold">Resultados ({{ attendances|length }} registros)</h5>
+        <span class="text-muted small">Hora de consulta: {{ now().strftime('%H:%M:%S') }}</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Empleado</th>
+                        <th>Ciudad</th>
+                        <th>Turno</th>
+                        <th>Estado</th>
+                        <th>Hora Extra</th>
+                        <th>Supervisor</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for att in attendances %}
+                    <tr>
+                        <td>{{ att.fecha_registro.strftime('%d/%m/%Y') }}</td>
+                        <td class="fw-bold">{{ att.employee.nombre_completo }}</td>
+                        <td>{{ att.employee.ciudad }}</td>
+                        <td>{{ att.shift.hora_inicio.strftime('%H:%M') }} - {{ att.shift.hora_fin.strftime('%H:%M') }}</td>
+                        <td>
+                            {% if att.asistio %}
+                                <span class="status-badge status-present"><i class="bi bi-check-circle me-1"></i>Asistió</span>
+                            {% else %}
+                                <span class="status-badge status-absent"><i class="bi bi-x-circle me-1"></i>No asistió</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if att.hora_extra %}
+                                <span class="badge bg-warning text-dark">
+                                    {{ att.hora_inicio_extra.strftime('%H:%M') if att.hora_inicio_extra else '--:--' }} - 
+                                    {{ att.hora_fin_extra.strftime('%H:%M') if att.hora_fin_extra else '--:--' }}
+                                </span>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ att.supervisor.nombre_completo }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+
+{% block title %}Control de Asistencia - Empleados con Turno{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold"><i class="bi bi-calendar-check me-2"></i>Control de Asistencia</h2>
+        <p class="text-muted mb-0">Solo empleados con turno asignado para el día</p>
+    </div>
+    <div class="text-end">
+        <span class="badge bg-primary fs-6">{{ fecha.strftime('%d/%m/%Y') }}</span>
+        <br>
+        <small class="text-muted">{{ total_empleados }} empleados con turno</small>
+    </div>
+</div>
+
+<!-- Alerta informativa -->
+<div class="alert alert-info d-flex align-items-center mb-4">
+    <i class="bi bi-info-circle-fill me-3 fs-4"></i>
+    <div>
+        <strong>Vista de Supervisor:</strong> Solo se muestran los empleados que tienen turno programado para la fecha seleccionada.
+    </div>
+</div>
+
+<!-- Filtros -->
+<div class="card mb-4">
+    <div class="card-header bg-white">
+        <h6 class="mb-0 fw-bold"><i class="bi bi-funnel me-2"></i>Filtrar Empleados con Turno</h6>
+    </div>
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('supervisor.empleados_con_turno') }}" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Fecha de Turno</label>
+                <input type="date" name="fecha" class="form-control" 
+                       value="{{ fecha.isoformat() }}" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Ciudad</label>
+                <select name="ciudad" class="form-select">
+                    <option value="">Todas</option>
+                    {% for c in ciudades %}
+                    <option value="{{ c }}" {% if selected_ciudad == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Nombre Empleado</label>
+                <input type="text" name="nombre" class="form-control" 
+                       placeholder="Buscar por nombre..." value="{{ selected_nombre or '' }}">
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search me-2"></i>Filtrar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Formulario único para todas las asistencias -->
+<form method="POST" action="{{ url_for('supervisor.guardar_asistencias') }}" id="formAsistencias">
+    <input type="hidden" name="fecha" value="{{ fecha.isoformat() }}">
+    
+    <div class="card">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold">
+                <i class="bi bi-people-fill me-2"></i>Empleados con Turno - {{ fecha.strftime('%d/%m/%Y') }}
+            </h5>
+            <button type="submit" class="btn btn-success btn-lg">
+                <i class="bi bi-save me-2"></i>Guardar Todas las Asistencias
+            </button>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle" id="tablaAsistencias">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 5%">#</th>
+                            <th style="width: 15%">Cédula</th>
+                            <th style="width: 20%">Nombre</th>
+                            <th style="width: 10%">Ciudad</th>
+                            <th style="width: 12%">Turno</th>
+                            <th style="width: 15%">Asistencia</th>
+                            <th style="width: 23%">Hora Extra</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for data in empleados_data %}
+                        <tr class="{{ 'table-success' if data.attendance and data.attendance.asistio else '' }}" 
+                            id="fila-{{ data.shift.id }}">
+                            
+                            <td>{{ loop.index }}</td>
+                            <td class="fw-bold">{{ data.employee.cedula }}</td>
+                            <td>{{ data.employee.nombre_completo }}</td>
+                            <td><span class="badge bg-secondary">{{ data.employee.ciudad }}</span></td>
+                            <td>
+                                <span class="badge bg-info">
+                                    {{ data.shift.hora_inicio.strftime('%H:%M') }} - {{ data.shift.hora_fin.strftime('%H:%M') }}
+                                </span>
+                            </td>
+                            
+                            <!-- Dropdown Asistencia -->
+                            <td>
+                                <input type="hidden" name="shift_ids" value="{{ data.shift.id }}">
+                                <select name="asistio_{{ data.shift.id }}" 
+                                        class="form-select form-select-sm asistencia-select" 
+                                        data-shift-id="{{ data.shift.id }}"
+                                        required>
+                                    <option value="" disabled {% if not data.attendance %}selected{% endif %}>
+                                        Seleccione...
+                                    </option>
+                                    <option value="true" {% if data.attendance and data.attendance.asistio %}selected{% endif %}>
+                                        ✅ Asistió
+                                    </option>
+                                    <option value="false" {% if data.attendance and not data.attendance.asistio %}selected{% endif %}>
+                                        ❌ No asistió
+                                    </option>
+                                </select>
+                            </td>
+                            
+                            <!-- Hora Extra - Condicional -->
+                            <td>
+                                <div class="hora-extra-container" id="hora-extra-{{ data.shift.id }}" 
+                                     style="display: {% if data.attendance and data.attendance.asistio %}block{% else %}none{% endif %};">
+                                    
+                                    <div class="form-check form-switch mb-2">
+                                        <input class="form-check-input hora-extra-switch" 
+                                               type="checkbox" 
+                                               name="hora_extra_{{ data.shift.id }}"
+                                               id="switch-{{ data.shift.id }}"
+                                               data-shift-id="{{ data.shift.id }}"
+                                               {% if data.attendance and data.attendance.hora_extra %}checked{% endif %}>
+                                        <label class="form-check-label small" for="switch-{{ data.shift.id }}">
+                                            ¿Hora extra?
+                                        </label>
+                                    </div>
+                                    
+                                    <div class="row hora-extra-fields" id="fields-{{ data.shift.id }}"
+                                         style="display: {% if data.attendance and data.attendance.hora_extra %}flex{% else %}none{% endif %};">
+                                        <div class="col-6">
+                                            <input type="time" 
+                                                   name="hora_inicio_extra_{{ data.shift.id }}"
+                                                   class="form-control form-control-sm"
+                                                   placeholder="Inicio"
+                                                   value="{{ data.attendance.hora_inicio_extra.strftime('%H:%M') if data.attendance and data.attendance.hora_inicio_extra else '' }}">
+                                        </div>
+                                        <div class="col-6">
+                                            <input type="time" 
+                                                   name="hora_fin_extra_{{ data.shift.id }}"
+                                                   class="form-control form-control-sm"
+                                                   placeholder="Fin"
+                                                   value="{{ data.attendance.hora_fin_extra.strftime('%H:%M') if data.attendance and data.attendance.hora_fin_extra else '' }}">
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Novedades -->
+                                <textarea name="novedad_{{ data.shift.id }}" 
+                                          class="form-control form-control-sm mt-2" 
+                                          rows="1" 
+                                          placeholder="Novedad...">{{ data.attendance.novedad if data.attendance else '' }}</textarea>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="bi bi-calendar-x display-4 d-block mb-3"></i>
+                                <h5>No hay empleados con turno asignado</h5>
+                                <p class="mb-0">Para la fecha {{ fecha.strftime('%d/%m/%Y') }} no hay turnos programados.</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Manejar cambio en select de asistencia
+        document.querySelectorAll('.asistencia-select').forEach(function(select) {
+            select.addEventListener('change', function() {
+                const shiftId = this.dataset.shiftId;
+                const horaExtraContainer = document.getElementById('hora-extra-' + shiftId);
+                const horaExtraSwitch = document.getElementById('switch-' + shiftId);
+                const horaExtraFields = document.getElementById('fields-' + shiftId);
+                
+                if (this.value === 'true') {
+                    // Mostrar sección de hora extra
+                    horaExtraContainer.style.display = 'block';
+                } else {
+                    // Ocultar y limpiar hora extra
+                    horaExtraContainer.style.display = 'none';
+                    horaExtraSwitch.checked = false;
+                    horaExtraFields.style.display = 'none';
+                    horaExtraFields.querySelectorAll('input[type="time"]').forEach(function(input) {
+                        input.value = '';
+                    });
+                }
+            });
+        });
+        
+        // Manejar switch de hora extra
+        document.querySelectorAll('.hora-extra-switch').forEach(function(switchEl) {
+            switchEl.addEventListener('change', function() {
+                const shiftId = this.dataset.shiftId;
+                const fields = document.getElementById('fields-' + shiftId);
+                
+                if (this.checked) {
+                    fields.style.display = 'flex';
+                    fields.querySelectorAll('input').forEach(function(input) {
+                        input.required = true;
+                    });
+                } else {
+                    fields.style.display = 'none';
+                    fields.querySelectorAll('input').forEach(function(input) {
+                        input.required = false;
+                        input.value = '';
+                    });
+                }
+            });
+        });
+        
+        // Validación antes de enviar
+        document.getElementById('formAsistencias').addEventListener('submit', function(e) {
+            const selects = document.querySelectorAll('.asistencia-select');
+            let valid = true;
+            let pendientes = 0;
+            
+            selects.forEach(function(select) {
+                if (!select.value) {
+                    valid = false;
+                    pendientes++;
+                    select.classList.add('is-invalid');
+                } else {
+                    select.classList.remove('is-invalid');
+                }
+            });
+            
+            if (!valid) {
+                e.preventDefault();
+                alert('Por favor complete la asistencia para todos los empleados. Faltan: ' + pendientes);
+                return false;
+            }
+            
+            // Validar horas extra completas
+            document.querySelectorAll('.hora-extra-switch:checked').forEach(function(switchEl) {
+                const shiftId = switchEl.dataset.shiftId;
+                const inicio = document.querySelector('input[name="hora_inicio_extra_' + shiftId + '"]').value;
+                const fin = document.querySelector('input[name="hora_fin_extra_' + shiftId + '"]').value;
+                
+                if (!inicio || !fin) {
+                    valid = false;
+                    e.preventDefault();
+                    alert('Complete hora inicio y fin para las horas extra');
+                    return false;
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

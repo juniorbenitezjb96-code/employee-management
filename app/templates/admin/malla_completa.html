@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block title %}Malla Completa{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold"><i class="bi bi-calendar-week me-2"></i>Malla Completa de Turnos</h2>
+    <div>
+        <a href="{{ url_for('admin.malla_semanal') }}" class="btn btn-outline-primary me-2">
+            <i class="bi bi-calendar3 me-2"></i>Vista Semanal
+        </a>
+        <a href="{{ url_for('admin.upload_shifts') }}" class="btn btn-primary">
+            <i class="bi bi-upload me-2"></i>Cargar Malla
+        </a>
+    </div>
+</div>
+
+<!-- Filtros -->
+<div class="card mb-4">
+    <div class="card-header bg-white">
+        <h6 class="mb-0 fw-bold"><i class="bi bi-funnel me-2"></i>Filtrar Malla</h6>
+    </div>
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('admin.malla_completa') }}" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Fecha</label>
+                <input type="date" name="fecha" class="form-control" 
+                       value="{{ fecha.isoformat() }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Ciudad</label>
+                <select name="ciudad" class="form-select">
+                    <option value="">Todas las ciudades</option>
+                    {% for c in ciudades %}
+                    <option value="{{ c }}" {% if selected_ciudad == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search me-2"></i>Filtrar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Resumen -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <h4 class="mb-0">{{ shifts|length }}</h4>
+                <small>Total Turnos</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <h4 class="mb-0">{{ shifts|selectattr("attendance")|list|length }}</h4>
+                <small>Con Asistencia Registrada</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-dark">
+            <div class="card-body">
+                <h4 class="mb-0">{{ shifts|rejectattr("attendance")|list|length }}</h4>
+                <small>Sin Asistencia</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabla completa -->
+<div class="card">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold">Turnos del {{ fecha.strftime('%d/%m/%Y') }}</h5>
+        <span class="badge bg-info">{{ shifts|length }} registros</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Cédula</th>
+                        <th>Empleado</th>
+                        <th>Ciudad</th>
+                        <th>Turno</th>
+                        <th>Estado Asistencia</th>
+                        <th>Registrado Por</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for shift in shifts %}
+                    <tr class="{{ 'table-success' if shift.attendance and shift.attendance.asistio else '' }}">
+                        <td class="fw-bold">{{ shift.employee.cedula }}</td>
+                        <td>{{ shift.employee.nombre_completo }}</td>
+                        <td><span class="badge bg-secondary">{{ shift.ciudad or shift.employee.ciudad }}</span></td>
+                        <td>
+                            <span class="badge bg-info">
+                                {{ shift.hora_inicio.strftime('%H:%M') }} - {{ shift.hora_fin.strftime('%H:%M') }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if shift.attendance %}
+                                {% if shift.attendance.asistio %}
+                                    <span class="badge bg-success">
+                                        <i class="bi bi-check-circle me-1"></i>Asistió
+                                        {% if shift.attendance.hora_extra %}
+                                            <span class="ms-1">(H.E.)</span>
+                                        {% endif %}
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-danger">
+                                        <i class="bi bi-x-circle me-1"></i>No asistió
+                                    </span>
+                                {% endif %}
+                            {% else %}
+                                <span class="badge bg-secondary">Pendiente</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if shift.attendance %}
+                                {{ shift.attendance.supervisor.nombre_completo }}
+                                <br>
+                                <small class="text-muted">{{ shift.attendance.hora_registro.strftime('%H:%M') }}</small>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" 
+                                    data-bs-target="#editShiftModal{{ shift.id }}">
+                                <i class="bi bi-pencil"></i> Editar
+                            </button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            <i class="bi bi-calendar-x display-4 d-block mb-3"></i>
+                            <h5>No hay turnos programados para esta fecha</h5>
+                            <p class="mb-0">Carga una malla de turnos o selecciona otra fecha</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modales de edición -->
+{% for shift in shifts %}
+<div class="modal fade" id="editShiftModal{{ shift.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Editar Turno - {{ shift.employee.nombre_completo }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin.edit_shift', id=shift.employee.id) }}">
+                <div class="modal-body">
+                    <input type="hidden" name="shift_id" value="{{ shift.id }}">
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Fecha</label>
+                        <input type="date" class="form-control" value="{{ shift.fecha.isoformat() }}" readonly>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Hora Inicio</label>
+                            <input type="time" name="hora_inicio" class="form-control" 
+                                   value="{{ shift.hora_inicio.strftime('%H:%M') }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Hora Fin</label>
+                            <input type="time" name="hora_fin" class="form-control" 
+                                   value="{{ shift.hora_fin.strftime('%H:%M') }}" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

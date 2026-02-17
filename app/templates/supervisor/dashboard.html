@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard Supervisor - Malla de Turnos{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold"><i class="bi bi-calendar-week me-2"></i>Dashboard - Malla de Turnos</h2>
+        <p class="text-muted mb-0">Vista de solo lectura. Seleccione una fecha para ver detalles.</p>
+    </div>
+    <div class="text-end">
+        <span class="badge bg-primary fs-6">Hoy: {{ hoy.strftime('%d/%m/%Y') }}</span>
+    </div>
+</div>
+
+{% if es_futuro %}
+<div class="alert alert-warning">
+    <i class="bi bi-exclamation-triangle me-2"></i>
+    <strong>Está viendo una fecha futura.</strong> Solo puede agregar novedades para hoy o días pasados.
+</div>
+{% endif %}
+
+<!-- Selector de fecha -->
+<div class="card mb-4">
+    <div class="card-header bg-white">
+        <h6 class="mb-0 fw-bold"><i class="bi bi-calendar-date me-2"></i>Seleccionar Fecha</h6>
+    </div>
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('supervisor.dashboard') }}" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Fecha a consultar</label>
+                <input type="date" name="fecha" class="form-control" 
+                       value="{{ fecha_actual.isoformat() }}">
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search me-2"></i>Ver
+                </button>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <a href="{{ url_for('supervisor.dashboard', fecha=hoy.isoformat()) }}" 
+                   class="btn btn-outline-primary w-100">
+                    <i class="bi bi-calendar-check me-2"></i>Ir a Hoy
+                </a>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <a href="{{ url_for('supervisor.empleados_con_turno', fecha=hoy.isoformat()) }}" 
+                   class="btn btn-success w-100">
+                    <i class="bi bi-clipboard-check me-2"></i>Registrar Asistencias
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Resumen de la semana -->
+<div class="row mb-4">
+    {% for fecha, shifts_dia in shifts_por_fecha.items()|sort %}
+    {% set es_hoy = fecha == hoy %}
+    {% set es_pasado = fecha < hoy %}
+    {% set es_futuro_card = fecha > hoy %}
+    
+    <div class="col-md-6 col-lg-4 mb-3">
+        <div class="card h-100 {{ 'border-primary border-3' if es_hoy else '' }} {{ 'opacity-75' if es_futuro_card else '' }}">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <div>
+                    {% set dias_semana = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'] %}
+                    <h6 class="mb-0 fw-bold {{ 'text-primary' if es_hoy else '' }}">
+                        {{ dias_semana[fecha.weekday()] }} {{ fecha.strftime('%d/%m') }}
+                        {% if es_hoy %}<span class="badge bg-primary ms-2">HOY</span>{% endif %}
+                    </h6>
+                </div>
+                <span class="badge bg-info">{{ shifts_dia|length }} turnos</span>
+            </div>
+            <div class="card-body p-0" style="max-height: 300px; overflow-y: auto;">
+                <div class="list-group list-group-flush">
+                    {% for item in shifts_dia %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+                        <div class="small">
+                            <strong>{{ item.shift.employee.nombre_completo[:20] }}{% if item.shift.employee.nombre_completo|length > 20 %}...{% endif %}</strong>
+                            <br>
+                            <span class="text-muted">{{ item.shift.employee.cedula }} | {{ item.shift.employee.ciudad }}</span>
+                            <br>
+                            <span class="badge bg-secondary">{{ item.shift.hora_inicio.strftime('%H:%M') }}-{{ item.shift.hora_fin.strftime('%H:%M') }}</span>
+                            
+                            {% if item.attendance %}
+                                {% if item.attendance.asistio %}
+                                    <span class="badge bg-success">✓</span>
+                                {% else %}
+                                    <span class="badge bg-danger">✗</span>
+                                {% endif %}
+                                {% if item.attendance.novedad %}
+                                    <span class="badge bg-warning text-dark" title="{{ item.attendance.novedad }}">!</span>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Botón novedad solo si es hoy o pasado -->
+                        {% if not es_futuro_card %}
+                        <a href="{{ url_for('supervisor.agregar_novedad', shift_id=item.shift.id) }}" 
+                           class="btn btn-sm btn-outline-warning"
+                           title="Agregar novedad">
+                            <i class="bi bi-pencil-square"></i>
+                        </a>
+                        {% else %}
+                        <span class="text-muted small">-</span>
+                        {% endif %}
+                    </div>
+                    {% else %}
+                    <div class="list-group-item text-center text-muted py-3">
+                        <small>Sin turnos</small>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="card-footer bg-light small">
+                {% if es_futuro_card %}
+                    <span class="text-muted">No editable - Fecha futura</span>
+                {% else %}
+                    <a href="{{ url_for('supervisor.empleados_con_turno', fecha=fecha.isoformat()) }}" class="text-decoration-none">
+                        Ver detalles →
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Leyenda -->
+<div class="card">
+    <div class="card-body">
+        <h6 class="fw-bold mb-3">Leyenda:</h6>
+        <div class="row">
+            <div class="col-md-3">
+                <span class="badge bg-success me-2">✓</span> Asistió
+            </div>
+            <div class="col-md-3">
+                <span class="badge bg-danger me-2">✗</span> No asistió
+            </div>
+            <div class="col-md-3">
+                <span class="badge bg-warning text-dark me-2">!</span> Con novedad
+            </div>
+            <div class="col-md-3">
+                <span class="border border-primary border-3 px-2 me-2"></span> Día actual
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

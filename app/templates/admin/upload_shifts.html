@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Cargar Turnos{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold"><i class="bi bi-upload me-2"></i>Cargar Malla de Turnos</h2>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0 fw-bold">Subir Archivo Excel</h5>
+            </div>
+            <div class="card-body p-5">
+                <div class="alert alert-info">
+                    <h6 class="fw-bold"><i class="bi bi-info-circle me-2"></i>Formato Requerido:</h6>
+                    <p class="mb-0">El archivo Excel debe contener las columnas: <strong>cedula, nombre, inicio_turno, fin_turno, ciudad</strong></p>
+                    <small class="text-muted">Formato de hora: HH:MM (24 horas)</small>
+                </div>
+                
+                <form method="POST" action="" enctype="multipart/form-data" class="mt-4">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="mb-4">
+                        {{ form.file.label(class="form-label fw-bold") }}
+                        {{ form.file(class="form-control form-control-lg", accept=".xlsx,.xls") }}
+                        <div class="form-text">Tamaño máximo: 16MB</div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        {{ form.submit(class="btn btn-primary btn-lg") }}
+                        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header bg-white">
+                <h6 class="mb-0 fw-bold">Ejemplo de formato:</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered">
+                        <thead class="table-light">
+                            <tr>
+                                <th>cedula</th>
+                                <th>nombre</th>
+                                <th>inicio_turno</th>
+                                <th>fin_turno</th>
+                                <th>ciudad</th>
+                                <th>fecha (opcional)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>123456789</td>
+                                <td>Juan Pérez</td>
+                                <td>08:00</td>
+                                <td>17:00</td>
+                                <td>Bogotá</td>
+                                <td>2024-01-15</td>
+                            </tr>
+                            <tr>
+                                <td>987654321</td>
+                                <td>María García</td>
+                                <td>14:00</td>
+                                <td>22:00</td>
+                                <td>Medellín</td>
+                                <td>2024-01-15</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}Registrar Asistencia{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h4 class="mb-0 fw-bold">
+                    <i class="bi bi-clipboard-check me-2"></i>
+                    {{ 'Editar' if existing else 'Registrar' }} Asistencia
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info mb-4">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <strong>Empleado:</strong> {{ employee.nombre_completo }}<br>
+                            <strong>Cédula:</strong> {{ employee.cedula }}<br>
+                            <strong>Cargo:</strong> <span class="badge bg-secondary">{{ employee.cargo or 'Sin cargo' }}</span>
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Fecha:</strong> {{ shift.fecha.strftime('%d/%m/%Y') }}<br>
+                            <strong>Turno:</strong> {{ shift.hora_inicio.strftime('%H:%M') }} - {{ shift.hora_fin.strftime('%H:%M') }}
+                        </div>
+                    </div>
+                </div>
+
+                <form method="POST" action="" id="attendanceForm">
+                    {{ form.hidden_tag() }}
+                    
+                    <!-- Estado de Asistencia - Dropdown -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Estado de Asistencia</label>
+                        <select name="asistio" id="asistioSelect" class="form-select form-select-lg" required>
+                            <option value="" disabled {% if not existing %}selected{% endif %}>Seleccione una opción...</option>
+                            <option value="true" {% if existing and existing.asistio %}selected{% endif %}>
+                                ✅ Asistió
+                            </option>
+                            <option value="false" {% if existing and not existing.asistio %}selected{% endif %}>
+                                ❌ No asistió
+                            </option>
+                        </select>
+                    </div>
+                    
+                    <!-- Hora Extra - Solo visible si asistió -->
+                    <div class="card bg-light mb-4" id="horaExtraCard" style="display: none;">
+                        <div class="card-header bg-transparent">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="horaExtraSwitch" name="hora_extra" 
+                                       {% if existing and existing.hora_extra %}checked{% endif %}>
+                                <label class="form-check-label fw-bold" for="horaExtraSwitch">
+                                    ¿Realizó horas extra?
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="card-body" id="horaExtraFields" style="display: none;">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Hora Inicio Extra</label>
+                                    <input type="time" name="hora_inicio_extra" id="horaInicioExtra" 
+                                           class="form-control form-control-lg"
+                                           value="{{ existing.hora_inicio_extra.strftime('%H:%M') if existing and existing.hora_inicio_extra else '' }}">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Hora Fin Extra</label>
+                                    <input type="time" name="hora_fin_extra" id="horaFinExtra" 
+                                           class="form-control form-control-lg"
+                                           value="{{ existing.hora_fin_extra.strftime('%H:%M') if existing and existing.hora_fin_extra else '' }}">
+                                </div>
+                            </div>
+                            <div class="alert alert-warning py-2 mb-0">
+                                <small><i class="bi bi-info-circle me-1"></i> Ingrese las horas fuera del turno regular</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Novedades -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Novedades / Observaciones</label>
+                        <textarea name="novedad" class="form-control" rows="3" 
+                                  placeholder="Registre aquí cualquier novedad, incidencia o observación...">{{ existing.novedad if existing else '' }}</textarea>
+                    </div>
+                    
+                    <!-- Botones -->
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('supervisor.empleados_con_turno', fecha=shift.fecha.isoformat()) }}" 
+                           class="btn btn-outline-secondary btn-lg">
+                            <i class="bi bi-x-circle me-2"></i>Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-check-circle me-2"></i>{{ 'Guardar Cambios' if existing else 'Registrar Asistencia' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const asistioSelect = document.getElementById('asistioSelect');
+        const horaExtraCard = document.getElementById('horaExtraCard');
+        const horaExtraSwitch = document.getElementById('horaExtraSwitch');
+        const horaExtraFields = document.getElementById('horaExtraFields');
+        const horaInicioExtra = document.getElementById('horaInicioExtra');
+        const horaFinExtra = document.getElementById('horaFinExtra');
+        
+        function toggleAsistencia() {
+            if (asistioSelect.value === 'true') {
+                horaExtraCard.style.display = 'block';
+            } else {
+                horaExtraCard.style.display = 'none';
+                horaExtraSwitch.checked = false;
+                horaExtraFields.style.display = 'none';
+                horaInicioExtra.value = '';
+                horaFinExtra.value = '';
+            }
+        }
+        
+        function toggleHoraExtra() {
+            if (horaExtraSwitch.checked) {
+                horaExtraFields.style.display = 'block';
+                horaInicioExtra.required = true;
+                horaFinExtra.required = true;
+            } else {
+                horaExtraFields.style.display = 'none';
+                horaInicioExtra.required = false;
+                horaFinExtra.required = false;
+                horaInicioExtra.value = '';
+                horaFinExtra.value = '';
+            }
+        }
+        
+        asistioSelect.addEventListener('change', toggleAsistencia);
+        horaExtraSwitch.addEventListener('change', toggleHoraExtra);
+        
+        toggleAsistencia();
+        toggleHoraExtra();
+    });
+</script>
+{% endblock %}

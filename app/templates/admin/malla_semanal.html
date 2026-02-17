@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}Malla Semanal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold"><i class="bi bi-calendar3 me-2"></i>Malla Semanal</h2>
+    <div>
+        <a href="{{ url_for('admin.malla_completa') }}" class="btn btn-outline-primary me-2">
+            <i class="bi bi-calendar me-2"></i>Vista Diaria
+        </a>
+        <a href="{{ url_for('admin.upload_shifts') }}" class="btn btn-primary">
+            <i class="bi bi-upload me-2"></i>Cargar Malla
+        </a>
+    </div>
+</div>
+
+<!-- Selector de semana -->
+<div class="card mb-4">
+    <div class="card-header bg-white">
+        <h6 class="mb-0 fw-bold"><i class="bi bi-calendar-range me-2"></i>Seleccionar Semana</h6>
+    </div>
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('admin.malla_semanal') }}" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Fecha Inicio (Lunes)</label>
+                <input type="date" name="fecha_inicio" class="form-control" 
+                       value="{{ fecha_inicio.isoformat() }}">
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search me-2"></i>Ver Semana
+                </button>
+            </div>
+            <div class="col-md-5 d-flex align-items-end">
+                <div class="alert alert-info mb-0 w-100 py-2">
+                    <small>
+                        <i class="bi bi-info-circle me-1"></i>
+                        Mostrando: <strong>{{ fecha_inicio.strftime('%d/%m/%Y') }}</strong> al 
+                        <strong>{{ fecha_fin.strftime('%d/%m/%Y') }}</strong>
+                    </small>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Resumen semanal -->
+<div class="row mb-4">
+    {% for fecha, shifts_dia in shifts_por_fecha.items()|sort %}
+    <div class="col-md-6 col-lg-4 mb-3">
+        <div class="card h-100 {{ 'border-primary' if fecha == now().date() else '' }}">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold">
+                    {% set dias_semana = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'] %}
+                    {% set dia_nombre = dias_semana[fecha.weekday()] %}
+                    {{ dia_nombre }} {{ fecha.strftime('%d/%m') }}
+                </h6>
+                <span class="badge bg-primary">{{ shifts_dia|length }} turnos</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for shift in shifts_dia[:5] %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <small class="text-muted">{{ shift.employee.cedula }}</small>
+                            <br>
+                            <strong class="small">{{ shift.employee.nombre_completo[:25] }}{% if shift.employee.nombre_completo|length > 25 %}...{% endif %}</strong>
+                        </div>
+                        <span class="badge bg-info">{{ shift.hora_inicio.strftime('%H:%M') }}-{{ shift.hora_fin.strftime('%H:%M') }}</span>
+                    </div>
+                    {% endfor %}
+                    {% if shifts_dia|length > 5 %}
+                    <div class="list-group-item text-center">
+                        <small class="text-muted">Y {{ shifts_dia|length - 5 }} empleados más...</small>
+                        <a href="{{ url_for('admin.malla_completa', fecha=fecha.isoformat()) }}" class="d-block mt-1">
+                            <small>Ver todos</small>
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-footer bg-light">
+                <small class="text-muted">
+                    {% set con_asistencia = shifts_dia|selectattr("attendance")|list|length %}
+                    {{ con_asistencia }} de {{ shifts_dia|length }} con asistencia registrada
+                </small>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+        <div class="alert alert-warning text-center py-5">
+            <i class="bi bi-calendar-x display-4 d-block mb-3"></i>
+            <h5>No hay turnos programados para esta semana</h5>
+            <p class="mb-0">Carga una malla de turnos para visualizar la información</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Tabla completa semanal -->
+{% if shifts_por_fecha %}
+<div class="card">
+    <div class="card-header bg-white">
+        <h5 class="mb-0 fw-bold">Detalle Completo de la Semana</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Día</th>
+                        <th>Cédula</th>
+                        <th>Empleado</th>
+                        <th>Ciudad</th>
+                        <th>Horario</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fecha, shifts_dia in shifts_por_fecha.items()|sort %}
+                        {% set dias_semana = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'] %}
+                        {% set dia_nombre = dias_semana[fecha.weekday()] %}
+                        {% for shift in shifts_dia %}
+                        <tr class="{{ 'table-primary' if fecha == now().date() else '' }}">
+                            <td>{{ fecha.strftime('%d/%m/%Y') }}</td>
+                            <td><span class="badge bg-secondary">{{ dia_nombre }}</span></td>
+                            <td class="fw-bold">{{ shift.employee.cedula }}</td>
+                            <td>{{ shift.employee.nombre_completo }}</td>
+                            <td>{{ shift.employee.ciudad }}</td>
+                            <td>
+                                <span class="badge bg-info">
+                                    {{ shift.hora_inicio.strftime('%H:%M') }} - {{ shift.hora_fin.strftime('%H:%M') }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if shift.attendance %}
+                                    {% if shift.attendance.asistio %}
+                                        <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Asistió</span>
+                                    {% else %}
+                                        <span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i>No asistió</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="badge bg-secondary">Pendiente</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

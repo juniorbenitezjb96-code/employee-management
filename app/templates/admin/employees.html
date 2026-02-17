@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Gestión de Empleados{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold"><i class="bi bi-people me-2"></i>Gestión de Empleados</h2>
+</div>
+
+<div class="card">
+    <div class="card-header bg-white">
+        <h5 class="mb-0 fw-bold">Lista de Empleados</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Cédula</th>
+                        <th>Nombre Completo</th>
+                        <th>Ciudad</th>
+                        <th>Turno Actual</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for emp in employees %}
+                    <tr>
+                        <td class="fw-bold">{{ emp.cedula }}</td>
+                        <td>{{ emp.nombre_completo }}</td>
+                        <td>
+                            <span class="badge bg-secondary">{{ emp.ciudad }}</span>
+                        </td>
+                        <td>
+                            {% set today_shift = emp.shifts.filter_by(fecha=now().date()).first() %}
+                            {% if today_shift %}
+                                <span class="badge bg-info">
+                                    {{ today_shift.hora_inicio.strftime('%H:%M') }} - 
+                                    {{ today_shift.hora_fin.strftime('%H:%M') }}
+                                </span>
+                            {% else %}
+                                <span class="text-muted">Sin turno hoy</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-primary" 
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#editModal{{ emp.id }}"
+                                    data-bs-backdrop="static">
+                                <i class="bi bi-pencil"></i> Editar Turno
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modales fuera de la tabla -->
+{% for emp in employees %}
+{% set shift = emp.shifts.filter_by(fecha=now().date()).first() %}
+<div class="modal fade" id="editModal{{ emp.id }}" tabindex="-1" 
+     aria-labelledby="editModalLabel{{ emp.id }}" aria-hidden="true"
+     data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editModalLabel{{ emp.id }}">
+                    Editar Turno - {{ emp.nombre_completo }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin.edit_shift', id=emp.id) }}">
+                <div class="modal-body">
+                    <input type="hidden" name="shift_id" value="{{ shift.id if shift else '' }}">
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Fecha</label>
+                        <input type="date" class="form-control" value="{{ now().strftime('%Y-%m-%d') }}" readonly>
+                        <small class="text-muted">Solo se puede editar el turno del día actual</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Hora Inicio</label>
+                        <input type="time" name="hora_inicio" class="form-control form-control-lg" 
+                               value="{{ shift.hora_inicio.strftime('%H:%M') if shift else '08:00' }}" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Hora Fin</label>
+                        <input type="time" name="hora_fin" class="form-control form-control-lg" 
+                               value="{{ shift.hora_fin.strftime('%H:%M') if shift else '17:00' }}" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Prevenir comportamiento errático de los modales
+    document.addEventListener('DOMContentLoaded', function() {
+        // Inicializar todos los modales manualmente con opciones estáticas
+        var modals = document.querySelectorAll('.modal');
+        modals.forEach(function(modal) {
+            modal.addEventListener('show.bs.modal', function(e) {
+                // Prevenir que el modal se cierre al hacer click fuera
+                e.target.setAttribute('data-bs-backdrop', 'static');
+                e.target.setAttribute('data-bs-keyboard', 'false');
+            });
+        });
+        
+        // Evitar que los clicks en la tabla propagen eventos raros
+        document.querySelectorAll('button[data-bs-toggle="modal"]').forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+            });
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard Admin - Sistema de Empleados{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold"><i class="bi bi-speedometer2 me-2"></i>Dashboard Administrativo</h2>
+    <span class="badge bg-primary fs-6">{{ now().strftime('%d/%m/%Y') }}</span>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-uppercase opacity-75">Total Empleados</h6>
+                        <h2 class="mb-0 fw-bold">{{ total_employees }}</h2>
+                    </div>
+                    <i class="bi bi-people fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card success h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-uppercase opacity-75">Supervisores</h6>
+                        <h2 class="mb-0 fw-bold">{{ total_supervisors }}</h2>
+                    </div>
+                    <i class="bi bi-person-badge fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card info h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-uppercase opacity-75">Turnos Hoy</h6>
+                        <h2 class="mb-0 fw-bold">{{ today_shifts }}</h2>
+                    </div>
+                    <i class="bi bi-calendar-event fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card warning h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-uppercase opacity-75">Asistencias Hoy</h6>
+                        <h2 class="mb-0 fw-bold">{{ today_attendances }}</h2>
+                    </div>
+                    <i class="bi bi-check-circle fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0 fw-bold">Accesos Rápidos</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <a href="{{ url_for('admin.upload_shifts') }}" class="text-decoration-none">
+                            <div class="card bg-light border-0 h-100 hover-shadow">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-upload display-4 text-primary mb-3"></i>
+                                    <h5>Cargar Malla de Turnos</h5>
+                                    <p class="text-muted small mb-0">Subir archivo Excel con turnos</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-md-6">
+                        <a href="{{ url_for('admin.reports') }}" class="text-decoration-none">
+                            <div class="card bg-light border-0 h-100 hover-shadow">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-file-earmark-bar-graph display-4 text-success mb-3"></i>
+                                    <h5>Ver Reportes</h5>
+                                    <p class="text-muted small mb-0">Generar y descargar reportes</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0 fw-bold">Actividad Reciente</h5>
+            </div>
+            <div class="card-body">
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-clock-history display-4 mb-3 d-block"></i>
+                    <p>Sistema activo y funcionando correctamente</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

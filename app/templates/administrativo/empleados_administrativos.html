@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Control Asistencia - Personal Administrativo{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold"><i class="bi bi-briefcase me-2"></i>Personal Administrativo</h2>
+        <p class="text-muted mb-0">Solo empleados con cargo administrativo</p>
+    </div>
+    <div class="text-end">
+        <span class="badge bg-primary fs-6">{{ fecha.strftime('%d/%m/%Y') }}</span>
+        <br>
+        <small class="text-muted">{{ total_empleados }} administrativos con turno</small>
+    </div>
+</div>
+
+<!-- Alerta informativa -->
+<div class="alert alert-info d-flex align-items-center mb-4">
+    <i class="bi bi-info-circle-fill me-3 fs-4"></i>
+    <div>
+        <strong>Vista de Usuario Administrativo:</strong> Solo se muestran empleados con cargo "Administrativo" 
+        que tienen turno programado para la fecha seleccionada.
+    </div>
+</div>
+
+<!-- Filtros -->
+<div class="card mb-4">
+    <div class="card-header bg-white">
+        <h6 class="mb-0 fw-bold"><i class="bi bi-funnel me-2"></i>Filtrar Personal Administrativo</h6>
+    </div>
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('administrativo.empleados_administrativos') }}" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Fecha de Turno</label>
+                <input type="date" name="fecha" class="form-control" 
+                       value="{{ fecha.isoformat() }}" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Ciudad</label>
+                <select name="ciudad" class="form-select">
+                    <option value="">Todas</option>
+                    {% for c in ciudades %}
+                    <option value="{{ c }}" {% if selected_ciudad == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Nombre Empleado</label>
+                <input type="text" name="nombre" class="form-control" 
+                       placeholder="Buscar por nombre..." value="{{ selected_nombre or '' }}">
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search me-2"></i>Filtrar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Lista -->
+<div class="card">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold">
+            <i class="bi bi-people-fill me-2"></i>Administrativos con Turno - {{ fecha.strftime('%d/%m/%Y') }}
+        </h5>
+        <span class="badge bg-primary">{{ empleados_data|length }} empleados</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Cédula</th>
+                        <th>Nombre</th>
+                        <th>Ciudad</th>
+                        <th>Cargo</th>
+                        <th>Turno Asignado</th>
+                        <th>Estado Asistencia</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for data in empleados_data %}
+                    <tr class="{{ 'table-success' if data.attendance and data.attendance.asistio else '' }}">
+                        <td class="fw-bold">{{ data.employee.cedula }}</td>
+                        <td>{{ data.employee.nombre_completo }}</td>
+                        <td><span class="badge bg-secondary">{{ data.employee.ciudad }}</span></td>
+                        <td><span class="badge bg-info">{{ data.employee.cargo or 'Sin cargo' }}</span></td>
+                        <td>
+                            <span class="badge bg-primary fs-6">
+                                <i class="bi bi-clock me-1"></i>
+                                {{ data.shift.hora_inicio.strftime('%H:%M') }} - {{ data.shift.hora_fin.strftime('%H:%M') }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if data.attendance %}
+                                {% if data.attendance.asistio %}
+                                    <span class="status-badge status-present">
+                                        <i class="bi bi-check-circle me-1"></i>Asistió
+                                    </span>
+                                    {% if data.attendance.hora_extra %}
+                                        <span class="badge bg-warning text-dark ms-1">H.E.</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="status-badge status-absent">
+                                        <i class="bi bi-x-circle me-1"></i>No asistió
+                                    </span>
+                                {% endif %}
+                            {% else %}
+                                <span class="badge bg-secondary">Pendiente</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('administrativo.register_attendance', shift_id=data.shift.id) }}" 
+                               class="btn btn-sm {{ 'btn-success' if data.attendance else 'btn-primary' }}">
+                                <i class="bi bi-{{ 'pencil-square' if data.attendance else 'clipboard-check' }} me-1"></i>
+                                {{ 'Editar' if data.attendance else 'Registrar' }}
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            <i class="bi bi-briefcase display-4 d-block mb-3"></i>
+                            <h5>No hay personal administrativo con turno</h5>
+                            <p class="mb-0">Para la fecha {{ fecha.strftime('%d/%m/%Y') }} no hay turnos programados<br>
+                            para empleados con cargo administrativo.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
